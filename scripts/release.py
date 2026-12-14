@@ -113,6 +113,9 @@ def history(items):
 
 
 def prepare(items):
+    version = re.search(r'versionName = "([^"]+)"', (ROOT / 'app/build.gradle.kts').read_text())[1]
+    # A previous attempt may have created our draft before uploading any assets.
+    items = [r for r in items if r['assets'] or r['tag_name'] != version or not r['draft']]
     saved = OUT / 'prepared.json'
     if saved.exists():
         previous = json.loads(saved.read_text())
@@ -191,7 +194,7 @@ def publish(items, notes_file=None):
             raise RuntimeError('Existing tag points elsewhere; refusing to move it')
         run('gh', 'release', 'create', tag, '--repo', REPO, '--target', meta['commit'], '--title', tag,
             '--notes-file', str(notes), '--draft')
-        release = gh(f'repos/{REPO}/releases/tags/{tag}')
+        release = next(r for r in releases() if r['tag_name'] == tag)
     # New APK first; metadata second; verify remote bytes before deleting old APKs.
     assets = release['assets']
     existing = next((a for a in assets if a['name'] == meta['apkName']), None)
