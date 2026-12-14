@@ -30,7 +30,7 @@ public final class SettingsActivity extends Activity {
 
         TextView title = new TextView(this);
         String name = getString(R.string.app_name);
-        String version = BuildConfig.VERSION_NAME + " (" + BuildConfig.REVISION
+        String version = BuildConfig.VERSION_NAME + " / code " + BuildConfig.VERSION_CODE + " (" + BuildConfig.REVISION
                 + (BuildConfig.DIRTY ? " - dirty)" : ")");
         var heading = new android.text.SpannableString(getString(R.string.versioned_title, name, version));
         heading.setSpan(new android.text.style.RelativeSizeSpan(0.55f), heading.length() - version.length(),
@@ -49,6 +49,7 @@ public final class SettingsActivity extends Activity {
         about.setOnClickListener(view -> new android.app.AlertDialog.Builder(this)
                 .setTitle(name)
                 .setMessage(getString(R.string.about_version, version))
+                .setNeutralButton("检查更新", (d, w) -> ((UpdateChecker) getApplication()).check(this, true))
                 .setPositiveButton(android.R.string.ok, null)
                 .show());
         int buttonSize = Math.round(48 * getResources().getDisplayMetrics().density);

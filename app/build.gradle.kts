@@ -8,6 +8,9 @@ fun gitOutput(vararg args: String): String = providers.exec {
     isIgnoreExitValue = true
 }.standardOutput.asText.get().trim()
 
+val origin = gitOutput("remote", "get-url", "origin")
+val updateRepo = Regex("(?:https://github.com/|git@github.com:)([^/]+/[^/]+?)(?:\\.git)?$")
+    .matchEntire(origin)?.groupValues?.get(1) ?: error("Unsupported GitHub origin: $origin")
 val revision = gitOutput("rev-parse", "--short=7", "HEAD").ifEmpty { "uncommitted" }
 val dirty = gitOutput("status", "--porcelain").isNotEmpty()
 
@@ -21,8 +24,9 @@ android {
         targetSdk = 35
         buildConfigField("String", "REVISION", "\"$revision\"")
         buildConfigField("boolean", "DIRTY", dirty.toString())
-        versionCode = 1
-        versionName = "0.1.0"
+        buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
+        versionCode = 2
+        versionName = "1.0.0"
         testInstrumentationRunner = "com.stone.pintop.PinInstrumentation"
     }
 
@@ -34,4 +38,9 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+}
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }
