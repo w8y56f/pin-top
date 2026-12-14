@@ -214,7 +214,13 @@ def publish(items, notes_file=None):
     remote_apk = next(a for a in remote['assets'] if a['name'] == meta['apkName'])
     download(remote_apk, OUT / 'verified.apk')
     validate(meta, inspect(OUT / 'verified.apk'), OUT / 'verified.apk')
-    run('gh', 'release', 'edit', tag, '--repo', REPO, '--notes-file', str(notes), '--draft=false', '--latest')
+    target = []
+    if release['draft']:
+        existing_tag = run('git', 'ls-remote', 'origin', f'refs/tags/{tag}', f'refs/tags/{tag}^{{}}')
+        if existing_tag and existing_tag.splitlines()[-1].split()[0] != meta['commit']:
+            raise RuntimeError('Draft tag points elsewhere; refusing to move it')
+        target = ['--target', meta['commit']]
+    run('gh', 'release', 'edit', tag, '--repo', REPO, '--notes-file', str(notes), '--draft=false', '--latest', *target)
     for old in remote['assets']:
         if old['name'].endswith('.apk') and old['name'] != meta['apkName']:
             gh(f'repos/{REPO}/releases/assets/{old["id"]}', '-X', 'DELETE')
